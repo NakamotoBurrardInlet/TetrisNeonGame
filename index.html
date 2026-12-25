@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Tetris Elite</title>
+  <!-- Tailwind CSS for responsive layout & clean utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Orbitron (display) & Inter (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       CYBERPUNK / NEON ARCADE THEME & FIT-TO-SCREEN STYLES
+       ========================================================================= */
+    :root {
+      --bg-deep: #05050b;
+      --bg-panel: rgba(12, 14, 28, 0.82);
+      --border-neon: rgba(0, 240, 255, 0.35);
+      --text-main: #f0f6ff;
+      --text-muted: #8a9bb8;
+      --cyan: #00f0ff;
+      --pink: #ff2a85;
+      --purple: #b537f2;
+      --gold: #ffd700;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      /* Subtle cyberpunk grid + radial glow */
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(181, 55, 242, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.12) 0%, transparent 40%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    /* Neon glowing text & panels */
+    .neon-title {
+      text-shadow:
+        0 0 8px rgba(0, 240, 255, 0.9),
+        0 0 20px rgba(0, 240, 255, 0.5),
+        0 0 40px rgba(181, 55, 242, 0.4);
+    }
+
+    .glass-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-neon);
+      box-shadow:
+        0 0 18px rgba(0, 240, 255, 0.08),
+        inset 0 0 12px rgba(0, 240, 255, 0.05);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 14px;
+    }
+
+    .board-frame {
+      position: relative;
+      border-radius: 14px;
+      border: 2px solid rgba(0, 240, 255, 0.65);
+      box-shadow:
+        0 0 22px rgba(0, 240, 255, 0.28),
+        0 0 48px rgba(181, 55, 242, 0.18),
+        inset 0 0 20px rgba(0, 0, 0, 0.9);
+      background: rgba(6, 7, 16, 0.95);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* Canvas fills frame smoothly without distortion */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Neon arcade buttons */
+    .neon-btn {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.06em;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 240, 255, 0.65);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(181, 55, 242, 0.25));
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .neon-btn:hover {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.35), rgba(181, 55, 242, 0.4));
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.6), 0 0 34px rgba(181, 55, 242, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .neon-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    .neon-btn-pink {
+      border-color: rgba(255, 42, 133, 0.75);
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.28), rgba(181, 55, 242, 0.32));
+      box-shadow: 0 0 16px rgba(255, 42, 133, 0.35), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .neon-btn-pink:hover {
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.65);
+    }
+
+    /* Mobile Touch Pad Buttons */
+    .touch-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: rgba(16, 20, 42, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #e6f7ff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 0 10px rgba(0, 240, 255, 0.08);
+      transition: transform 0.08s ease, background 0.1s ease, box-shadow 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.93);
+      background: rgba(0, 240, 255, 0.25);
+      border-color: rgba(0, 240, 255, 0.95);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+    }
+
+    .touch-btn.accent-pink {
+      border-color: rgba(255, 42, 133, 0.6);
+      color: #ff99c8;
+    }
+    .touch-btn.accent-pink:active {
+      background: rgba(255, 42, 133, 0.28);
+      box-shadow: 0 0 18px rgba(255, 42, 133, 0.6);
+    }
+
+    .touch-btn.accent-gold {
+      border-color: rgba(255, 215, 0, 0.6);
+      color: #ffe873;
+    }
+    .touch-btn.accent-gold:active {
+      background: rgba(255, 215, 0, 0.22);
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.55);
+    }
+
+    /* Icon buttons in header */
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: rgba(14, 18, 36, 0.85);
+      color: #d6f4ff;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .icon-btn:hover {
+      border-color: rgba(0, 240, 255, 0.85);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+    }
+
+    /* Floating score/event toast animation */
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
+      20% { opacity: 1; transform: translate(-50%, 0px) scale(1.05); }
+      80% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -32px) scale(0.95); }
+    }
+    .event-banner {
+      position: absolute;
+      left: 50%;
+      top: 22%;
+      pointer-events: none;
+      white-space: nowrap;
+      animation: floatUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      text-shadow: 0 0 14px currentColor, 0 0 28px currentColor;
+      z-index: 15;
+    }
+
+    /* Subtle shake on hard drop / Tetris */
+    @keyframes microShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 2px); }
+      50% { transform: translate(2px, -1px); }
+      75% { transform: translate(-1px, -2px); }
+    }
+    .shake {
+      animation: microShake 0.18s ease-in-out;
+    }
+
+    /* Keycap badge for controls modal */
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      min-width: 28px;
+      border-radius: 6px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #8cf7ff;
+      box-shadow: 0 2px 0 rgba(0, 240, 255, 0.25);
+    }
+
+    /* Scrollbar for modal on tiny screens */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between p-2 sm:p-3 lg:p-4">
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="w-full max-w-6xl mx-auto flex items-center justify-between gap-2 shrink-0 mb-1 sm:mb-2">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center border border-cyan-400/60 bg-cyan-500/10 shadow-[0_0_12px_rgba(0,240,255,0.35)]">
+        <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="2" y="10" width="6" height="6" rx="1"/>
+          <rect x="9" y="10" width="6" height="6" rx="1"/>
+          <rect x="16" y="10" width="6" height="6" rx="1"/>
+          <rect x="9" y="3" width="6" height="6" rx="1"/>
+        </svg>
+      </div>
+      <h1 class="font-display font-black text-base sm:text-xl md:text-2xl tracking-wider text-cyan-200 neon-title leading-none">
+        NEON TETRIS <span class="text-pink-400">ELITE</span>
+      </h1>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <button id="helpBtn" class="icon-btn px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold gap-1.5" title="How to Play / Controls">
+        <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span class="hidden sm:inline">Controls</span>
+      </button>
+      <button id="muteBtn" class="icon-btn p-1.5 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm" title="Toggle Sound">
+        <svg id="soundOnIcon" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="soundOffIcon" class="w-4 h-4 text-pink-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+      <button id="pauseBtn" class="icon-btn p-1.5 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm" title="Pause (P)">
+        <svg class="w-4 h-4 text-purple-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+        </svg>
+      </button>
+      <button id="restartBtn" class="icon-btn p-1.5 sm:px-2.5 sm:py-1.5 text-xs sm:text-sm" title="Restart (R)">
+        <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MOBILE COMPACT HUD (SHOWN < MD) ==================== -->
+  <div class="flex md:hidden items-center justify-between gap-2 w-full max-w-md mx-auto mb-1 shrink-0">
+    <div class="glass-panel px-2.5 py-1 flex-1 text-center">
+      <div class="text-[9px] uppercase tracking-widest text-slate-400">Score</div>
+      <div id="mScore" class="font-display font-bold text-sm text-cyan-300 leading-tight">0</div>
+    </div>
+    <div class="glass-panel px-2.5 py-1 flex-1 text-center">
+      <div class="text-[9px] uppercase tracking-widest text-slate-400">Best</div>
+      <div id="mHighScore" class="font-display font-bold text-sm text-amber-300 leading-tight">0</div>
+    </div>
+    <div class="glass-panel px-2.5 py-1 text-center min-w-[54px]">
+      <div class="text-[9px] uppercase tracking-widest text-slate-400">Lvl</div>
+      <div id="mLevel" class="font-display font-bold text-sm text-pink-400 leading-tight">1</div>
+    </div>
+    <div class="glass-panel px-2.5 py-1 text-center min-w-[54px]">
+      <div class="text-[9px] uppercase tracking-widest text-slate-400">Lines</div>
+      <div id="mLines" class="font-display font-bold text-sm text-purple-300 leading-tight">0</div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN GAME STAGE ==================== -->
+  <main class="flex-1 min-h-0 w-full max-w-6xl mx-auto flex items-center justify-center gap-2 sm:gap-4 lg:gap-6 overflow-hidden">
+
+    <!-- LEFT SIDEBAR (Desktop: Hold + Score / Stats) -->
+    <aside class="hidden md:flex flex-col gap-3 w-44 lg:w-52 shrink-0">
+      <!-- HOLD PIECE -->
+      <div class="glass-panel p-3 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-2">
+          <span class="font-display text-xs tracking-widest text-cyan-300">HOLD</span>
+          <span class="kbd text-[10px]">C</span>
+        </div>
+        <canvas id="holdCanvas" width="120" height="84" class="w-full max-w-[120px] h-auto"></canvas>
+      </div>
+
+      <!-- SCORE & STATS -->
+      <div class="glass-panel p-3.5 flex flex-col gap-2.5">
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-slate-400">Score</div>
+          <div id="dScore" class="font-display font-bold text-2xl text-cyan-300 tracking-wide">0</div>
+        </div>
+        <div class="h-px bg-cyan-500/20"></div>
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-slate-400">High Score</div>
+          <div id="dHighScore" class="font-display font-bold text-lg text-amber-300">0</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="rounded-lg bg-slate-900/70 border border-pink-500/25 p-2 text-center">
+            <div class="text-[9px] uppercase tracking-widest text-slate-400">Level</div>
+            <div id="dLevel" class="font-display font-bold text-lg text-pink-400">1</div>
+          </div>
+          <div class="rounded-lg bg-slate-900/70 border border-purple-500/25 p-2 text-center">
+            <div class="text-[9px] uppercase tracking-widest text-slate-400">Lines</div>
+            <div id="dLines" class="font-display font-bold text-lg text-purple-300">0</div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-1 text-slate-300">
+          <span class="uppercase tracking-wider text-[10px] text-slate-400">Combo</span>
+          <span id="dCombo" class="font-display font-bold text-emerald-400">x0</span>
+        </div>
+      </div>
+
+      <!-- QUICK DESKTOP KEY HINTS -->
+      <div class="glass-panel p-3 text-[11px] text-slate-300 flex flex-col gap-1.5">
+        <div class="font-display text-[10px] tracking-widest text-cyan-300 mb-0.5">QUICK KEYS</div>
+        <div class="flex justify-between"><span>Move</span><span><span class="kbd">←</span> <span class="kbd">→</span></span></div>
+        <div class="flex justify-between"><span>Rotate</span><span><span class="kbd">↑</span> / <span class="kbd">Z</span></span></div>
+        <div class="flex justify-between"><span>Soft / Hard</span><span><span class="kbd">↓</span> <span class="kbd">SPC</span></span></div>
+        <div class="flex justify-between"><span>Hold / Pause</span><span><span class="kbd">C</span> <span class="kbd">P</span></span></div>
+      </div>
+    </aside>
+
+    <!-- MOBILE LEFT MINI HOLD (Shown < MD) -->
+    <div class="flex md:hidden flex-col items-center gap-1.5 shrink-0 w-14">
+      <div class="glass-panel p-1.5 w-full flex flex-col items-center">
+        <span class="font-display text-[9px] tracking-wider text-cyan-300 mb-0.5">HOLD</span>
+        <canvas id="mHoldCanvas" width="70" height="54" class="w-full h-auto"></canvas>
+      </div>
+    </div>
+
+    <!-- CENTER GAME BOARD -->
+    <div id="boardContainer" class="relative h-full max-h-full aspect-[1/2] flex items-center justify-center shrink-1 min-w-0">
+      <div id="boardFrame" class="board-frame w-full h-full">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Dynamic floating event banner host -->
+        <div id="eventLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+        <!-- START OVERLAY -->
+        <div id="startOverlay" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+          <div class="font-display font-black text-2xl sm:text-3xl text-cyan-300 neon-title tracking-wider mb-1">
+            NEON TETRIS
+          </div>
+          <div class="font-display font-bold text-sm sm:text-base text-pink-400 tracking-[0.28em] mb-5">
+            ELITE EDITION
+          </div>
+          <div class="glass-panel p-3 w-full max-w-[240px] mb-5 text-xs text-slate-300 space-y-1">
+            <div class="flex justify-between"><span class="text-slate-400">Best Score</span><span id="startBest" class="font-display text-amber-300 font-bold">0</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">System</span><span class="text-cyan-300 font-semibold">SRS • 7-Bag</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Controls</span><span class="text-pink-300 font-semibold">Keys + Touch</span></div>
+          </div>
+          <button id="startBtn" class="neon-btn neon-btn-pink px-8 py-3 text-sm sm:text-base font-bold w-full max-w-[220px] mb-2.5">
+            PLAY NOW
+          </button>
+          <button id="startHelpBtn" class="text-xs text-cyan-300 hover:text-white underline underline-offset-4 cursor-pointer">
+            How to Play &amp; Controls
+          </button>
+        </div>
+
+        <!-- PAUSE OVERLAY -->
+        <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center z-20">
+          <div class="font-display font-black text-2xl sm:text-3xl text-cyan-300 neon-title tracking-widest mb-5">
+            PAUSED
+          </div>
+          <button id="resumeBtn" class="neon-btn px-8 py-3 text-sm font-bold w-full max-w-[200px] mb-3">
+            RESUME
+          </button>
+          <button id="pauseRestartBtn" class="neon-btn neon-btn-pink px-8 py-2.5 text-xs font-bold w-full max-w-[200px]">
+            RESTART
+          </button>
+        </div>
+
+        <!-- GAME OVER OVERLAY -->
+        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center z-20">
+          <div class="font-display font-black text-2xl sm:text-3xl text-pink-500 tracking-wider mb-1" style="text-shadow: 0 0 16px rgba(255,42,133,0.8);">
+            GAME OVER
+          </div>
+          <div id="newRecordBadge" class="hidden font-display text-[11px] font-bold tracking-widest text-amber-300 bg-amber-500/15 border border-amber-400/50 rounded-full px-3 py-0.5 mb-3">
+            ★ NEW HIGH SCORE ★
+          </div>
+          <div class="glass-panel p-3.5 w-full max-w-[240px] mb-4 space-y-2 text-xs sm:text-sm">
+            <div class="flex justify-between"><span class="text-slate-400">Score</span><span id="goScore" class="font-display font-bold text-cyan-300">0</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">High Score</span><span id="goHighScore" class="font-display font-bold text-amber-300">0</span></div>
+            <div class="h-px bg-cyan-500/20"></div>
+            <div class="flex justify-between"><span class="text-slate-400">Lines</span><span id="goLines" class="font-display font-bold text-purple-300">0</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Level</span><span id="goLevel" class="font-display font-bold text-pink-400">1</span></div>
+          </div>
+          <button id="playAgainBtn" class="neon-btn neon-btn-pink px-8 py-3 text-sm font-bold w-full max-w-[210px]">
+            PLAY AGAIN
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOBILE RIGHT MINI NEXT (Shown < MD) -->
+    <div class="flex md:hidden flex-col items-center gap-1.5 shrink-0 w-14">
+      <div class="glass-panel p-1.5 w-full flex flex-col items-center">
+        <span class="font-display text-[9px] tracking-wider text-pink-300 mb-0.5">NEXT</span>
+        <canvas id="mNextCanvas" width="70" height="162" class="w-full h-auto"></canvas>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR (Desktop: Next 3 Pieces) -->
+    <aside class="hidden md:flex flex-col gap-3 w-44 lg:w-52 shrink-0">
+      <div class="glass-panel p-3 flex flex-col items-center">
+        <div class="w-full flex items-center justify-between mb-2">
+          <span class="font-display text-xs tracking-widest text-pink-400">NEXT</span>
+          <span class="text-[10px] text-slate-400 font-semibold">3 QUEUE</span>
+        </div>
+        <canvas id="nextCanvas" width="128" height="260" class="w-full max-w-[128px] h-auto"></canvas>
+      </div>
+
+      <div class="glass-panel p-3 flex flex-col gap-1.5 text-[11px] text-slate-300">
+        <div class="font-display text-[10px] tracking-widest text-amber-300">SCORING</div>
+        <div class="flex justify-between"><span>Single / Double</span><span class="text-cyan-300">100 / 300</span></div>
+        <div class="flex justify-between"><span>Triple / Tetris</span><span class="text-pink-400">500 / 800</span></div>
+        <div class="flex justify-between"><span>Back-to-Back</span><span class="text-amber-300">1.5x</span></div>
+        <div class="flex justify-between"><span>Combo Bonus</span><span class="text-emerald-400">+50 × combo</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ==================== MOBILE TOUCH CONTROLS (SHOWN < MD) ==================== -->
+  <section class="md:hidden w-full max-w-md mx-auto pt-2 shrink-0 grid grid-cols-5 gap-1.5">
+    <button id="tHold" class="touch-btn accent-gold py-2.5 text-[10px] font-display font-bold">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12h6M12 9v6"/>
+      </svg>
+      HOLD
+    </button>
+    <button id="tLeft" class="touch-btn py-2.5 text-[10px] font-display font-bold">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+      </svg>
+    </button>
+    <button id="tSoft" class="touch-btn py-2.5 text-[10px] font-display font-bold">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+      </svg>
+    </button>
+    <button id="tRight" class="touch-btn py-2.5 text-[10px] font-display font-bold">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+      </svg>
+    </button>
+    <button id="tRotate" class="touch-btn accent-pink py-2.5 text-[10px] font-display font-bold">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 12a8 8 0 1 1-2.34-5.66L20 9"/>
+      </svg>
+      ROT
+    </button>
+    <button id="tHard" class="touch-btn accent-pink col-span-5 py-2 text-xs font-display font-bold tracking-widest flex-row gap-2">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7M19 5l-7 7-7-7"/>
+      </svg>
+      HARD DROP
+    </button>
+  </section>
+
+  <!-- ==================== HOW TO PLAY / CONTROLS MODAL ==================== -->
+  <div id="helpModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="glass-panel w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden border-cyan-400/60">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-cyan-500/25">
+        <h2 class="font-display font-bold text-lg text-cyan-300 tracking-wider">HOW TO PLAY</h2>
+        <button id="closeHelpBtn" class="icon-btn p-1.5" aria-label="Close">
+          <svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4 text-sm text-slate-200">
+        <p class="text-slate-300 leading-relaxed">
+          Stack falling neon tetrominoes to complete horizontal lines. Clear <strong class="text-pink-400">4 lines at once</strong> for a <strong class="text-cyan-300">TETRIS</strong> and chain consecutive Tetrises for a <strong class="text-amber-300">1.5× Back-to-Back</strong> bonus!
+        </p>
+
+        <div>
+          <h3 class="font-display text-xs tracking-widest text-cyan-300 mb-2">KEYBOARD CONTROLS (DESKTOP)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Move Left / Right</span><span><span class="kbd">←</span> <span class="kbd">→</span> / <span class="kbd">A</span> <span class="kbd">D</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Rotate CW</span><span><span class="kbd">↑</span> / <span class="kbd">W</span> / <span class="kbd">X</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Rotate CCW</span><span><span class="kbd">Z</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Soft Drop</span><span><span class="kbd">↓</span> / <span class="kbd">S</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Hard Drop</span><span><span class="kbd">SPACE</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Hold Piece</span><span><span class="kbd">C</span> / <span class="kbd">SHIFT</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Pause / Resume</span><span><span class="kbd">P</span> / <span class="kbd">ESC</span></span>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 rounded-lg p-2 border border-white/10">
+              <span>Quick Restart</span><span><span class="kbd">R</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-display text-xs tracking-widest text-pink-400 mb-2">MOBILE &amp; TOUCH GESTURES</h3>
+          <ul class="space-y-1.5 text-xs text-slate-300 bg-slate-900/70 rounded-lg p-3 border border-white/10">
+            <li>• <strong class="text-white">On-screen Buttons:</strong> Use the bottom arcade pad to Move, Soft Drop, Rotate, Hold, or Hard Drop.</li>
+            <li>• <strong class="text-white">Swipe Left / Right</strong> on the board to shift the active piece.</li>
+            <li>• <strong class="text-white">Swipe Down</strong> on the board for a quick Soft Drop.</li>
+            <li>• <strong class="text-white">Swipe Up</strong> on the board for an instant Hard Drop.</li>
+            <li>• <strong class="text-white">Tap</strong> anywhere on the board to Rotate clockwise.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-cyan-500/20 flex justify-end">
+        <button id="gotItBtn" class="neon-btn px-6 py-2 text-xs font-bold">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME ENGINE SCRIPT ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* -----------------------------------------------------------------------
+         1. CONSTANTS & TETROMINO DEFINITIONS (SRS COLORS + SHAPES)
+         ----------------------------------------------------------------------- */
+      const COLS = 10;
+      const ROWS = 20;
+      const HIGH_SCORE_KEY = 'neon_tetris_elite_highscore_v1';
+
+      const PIECES = {
+        I: {
+          color: '#00f0ff', glow: '#00f0ff',
+          matrix: [
+            [0,0,0,0],
+            [1,1,1,1],
+            [0,0,0,0],
+            [0,0,0,0]
+          ]
+        },
+        J: {
+          color: '#3b82f6', glow: '#4f9cff',
+          matrix: [
+            [1,0,0],
+            [1,1,1],
+            [0,0,0]
+          ]
+        },
+        L: {
+          color: '#ff9100', glow: '#ffaa33',
+          matrix: [
+            [0,0,1],
+            [1,1,1],
+            [0,0,0]
+          ]
+        },
+        O: {
+          color: '#ffe600', glow: '#fff04d',
+          matrix: [
+            [1,1],
+            [1,1]
+          ]
+        },
+        S: {
+          color: '#00ff88', glow: '#33ffaa',
+          matrix: [
+            [0,1,1],
+            [1,1,0],
+            [0,0,0]
+          ]
+        },
+        T: {
+          color: '#c026ff', glow: '#d45eff',
+          matrix: [
+            [0,1,0],
+            [1,1,1],
+            [0,0,0]
+          ]
+        },
+        Z: {
+          color: '#ff2a85', glow: '#ff5ca3',
+          matrix: [
+            [1,1,0],
+            [0,1,1],
+            [0,0,0]
+          ]
+        }
+      };
+
+      const PIECE_KEYS = Object.keys(PIECES);
+
+      // Simplified SRS wall-kick offsets
+      const WALL_KICKS = [
+        [0, 0], [-1, 0], [1, 0], [0, -1], [-2, 0], [2, 0], [-1, -1], [1, -1]
+      ];
+
+      /* -----------------------------------------------------------------------
+         2. WEB AUDIO API SOUND SYNTHESIZER (NO EXTERNAL AUDIO FILES)
+         ----------------------------------------------------------------------- */
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+        tone(freq, duration, type = 'triangle', vol = 0.08, slideTo = null) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {}
+        }
+        move() { this.tone(240, 0.045, 'sine', 0.045, 290); }
+        rotate() { this.tone(420, 0.065, 'triangle', 0.06, 560); }
+        softDrop() { this.tone(180, 0.04, 'sine', 0.035, 130); }
+        hardDrop() { this.tone(160, 0.12, 'sawtooth', 0.08, 48); }
+        hold() { this.tone(330, 0.09, 'triangle', 0.06, 480); }
+        lineClear(count) {
+          if (count === 4) {
+            // Tetris fanfare arpeggio
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+              setTimeout(() => this.tone(f, 0.18, 'triangle', 0.09), i * 55);
+            });
+          } else {
+            const base = 360 + count * 90;
+            this.tone(base, 0.14, 'triangle', 0.08, base * 1.35);
+          }
+        }
+        levelUp() {
+          [440, 554.37, 659.25, 880].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.15, 'sine', 0.075), i * 65);
+          });
+        }
+        gameOver() {
+          [320, 260, 200, 140].forEach((f, i) => {
+            setTimeout(() => this.tone(f, 0.24, 'sawtooth', 0.07, f * 0.75), i * 110);
+          });
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      /* -----------------------------------------------------------------------
+         3. DOM REFERENCES
+         ----------------------------------------------------------------------- */
+      const boardCanvas = document.getElementById('gameCanvas');
+      const ctx = boardCanvas.getContext('2d');
+      const boardFrame = document.getElementById('boardFrame');
+      const eventLayer = document.getElementById('eventLayer');
+
+      const holdCanvas = document.getElementById('holdCanvas');
+      const holdCtx = holdCanvas.getContext('2d');
+      const nextCanvas = document.getElementById('nextCanvas');
+      const nextCtx = nextCanvas.getContext('2d');
+
+      const mHoldCanvas = document.getElementById('mHoldCanvas');
+      const mHoldCtx = mHoldCanvas.getContext('2d');
+      const mNextCanvas = document.getElementById('mNextCanvas');
+      const mNextCtx = mNextCanvas.getContext('2d');
+
+      // Overlays
+      const startOverlay = document.getElementById('startOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+      const helpModal = document.getElementById('helpModal');
+
+      // HUD labels
+      const ui = {
+        dScore: document.getElementById('dScore'),
+        dHighScore: document.getElementById('dHighScore'),
+        dLevel: document.getElementById('dLevel'),
+        dLines: document.getElementById('dLines'),
+        dCombo: document.getElementById('dCombo'),
+        mScore: document.getElementById('mScore'),
+        mHighScore: document.getElementById('mHighScore'),
+        mLevel: document.getElementById('mLevel'),
+        mLines: document.getElementById('mLines'),
+        startBest: document.getElementById('startBest'),
+        goScore: document.getElementById('goScore'),
+        goHighScore: document.getElementById('goHighScore'),
+        goLines: document.getElementById('goLines'),
+        goLevel: document.getElementById('goLevel'),
+        newRecordBadge: document.getElementById('newRecordBadge')
+      };
+
+      /* -----------------------------------------------------------------------
+         4. GAME STATE
+         ----------------------------------------------------------------------- */
+      let board = createEmptyBoard();
+      let bag = [];
+      let nextQueue = [];
+      let holdPiece = null;
+      let canHold = true;
+      let current = null;
+
+      let score = 0;
+      let highScore = loadHighScore();
+      let lines = 0;
+      let level = 1;
+      let combo = -1;
+      let backToBack = false;
+
+      let state = 'start'; // 'start' | 'playing' | 'paused' | 'gameover'
+      let dropCounter = 0;
+      let lastTime = 0;
+      let animId = null;
+
+      let particles = [];
+      let blockSize = 30;
+      let helpPausedGame = false;
+
+      function createEmptyBoard() {
+        return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      }
+
+      function loadHighScore() {
+        try {
+          const val = parseInt(localStorage.getItem(HIGH_SCORE_KEY), 10);
+          return Number.isFinite(val) && val > 0 ? val : 0;
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      function saveHighScore(val) {
+        try {
+          localStorage.setItem(HIGH_SCORE_KEY, String(val));
+        } catch (_) {}
+      }
+
+      function getDropInterval() {
+        // Progressive arcade speed curve (ms per row)
+        return Math.max(70, 950 - (level - 1) * 78);
+      }
+
+      /* -----------------------------------------------------------------------
+         5. 7-BAG RANDOMIZER & PIECE HELPERS
+         ----------------------------------------------------------------------- */
+      function refillBag() {
+        const shuffled = [...PIECE_KEYS];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        bag.push(...shuffled);
+      }
+
+      function pullFromBag() {
+        if (bag.length === 0) refillBag();
+        return bag.pop();
+      }
+
+      function cloneMatrix(m) {
+        return m.map(row => [...row]);
+      }
+
+      function rotateMatrix(matrix, dir = 1) {
+        const N = matrix.length;
+        const result = Array.from({ length: N }, () => Array(N).fill(0));
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            if (dir === 1) {
+              result[x][N - 1 - y] = matrix[y][x];
+            } else {
+              result[N - 1 - x][y] = matrix[y][x];
+            }
+          }
+        }
+        return result;
+      }
+
+      function spawnPiece(typeKey = null) {
+        const key = typeKey || nextQueue.shift();
+        while (nextQueue.length < 3) {
+          nextQueue.push(pullFromBag());
+        }
+        const def = PIECES[key];
+        const matrix = cloneMatrix(def.matrix);
+        current = {
+          key,
+          color: def.color,
+          glow: def.glow,
+          matrix,
+          x: Math.floor((COLS - matrix[0].length) / 2),
+          y: key === 'I' ? -1 : 0
+        };
+        if (collides(current.matrix, current.x, current.y)) {
+          triggerGameOver();
+        }
+        drawSideCanvases();
+      }
+
+      function collides(matrix, ox, oy) {
+        for (let y = 0; y < matrix.length; y++) {
+          for (let x = 0; x < matrix[y].length; x++) {
+            if (!matrix[y][x]) continue;
+            const nx = ox + x;
+            const ny = oy + y;
+            if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+            if (ny >= 0 && board[ny][nx] !== null) return true;
+          }
+        }
+        return false;
+      }
+
+      function getGhostY() {
+        if (!current) return 0;
+        let gy = current.y;
+        while (!collides(current.matrix, current.x, gy + 1)) {
+          gy++;
+        }
+        return gy;
+      }
+
+      /* -----------------------------------------------------------------------
+         6. PLAYER ACTIONS
+         ----------------------------------------------------------------------- */
+      function moveHorizontal(dir) {
+        if (state !== 'playing' || !current) return false;
+        if (!collides(current.matrix, current.x + dir, current.y)) {
+          current.x += dir;
+          sfx.move();
+          return true;
+        }
+        return false;
+      }
+
+      function rotatePiece(dir = 1) {
+        if (state !== 'playing' || !current) return;
+        const rotated = rotateMatrix(current.matrix, dir);
+        for (const [kx, ky] of WALL_KICKS) {
+          if (!collides(rotated, current.x + kx, current.y + ky)) {
+            current.matrix = rotated;
+            current.x += kx;
+            current.y += ky;
+            sfx.rotate();
+            return;
+          }
+        }
+      }
+
+      function softDrop() {
+        if (state !== 'playing' || !current) return;
+        if (!collides(current.matrix, current.x, current.y + 1)) {
+          current.y++;
+          score += 1;
+          dropCounter = 0;
+          sfx.softDrop();
+          updateHUD();
+        } else {
+          lockPiece();
+        }
+      }
+
+      function hardDrop() {
+        if (state !== 'playing' || !current) return;
+        let dist = 0;
+        while (!collides(current.matrix, current.x, current.y + 1)) {
+          current.y++;
+          dist++;
+        }
+        score += dist * 2;
+        sfx.hardDrop();
+        triggerShake();
+        lockPiece();
+      }
+
+      function holdCurrentPiece() {
+        if (state !== 'playing' || !current || !canHold) return;
+        const prevHold = holdPiece;
+        holdPiece = current.key;
+        canHold = false;
+        sfx.hold();
+        if (prevHold) {
+          spawnPiece(prevHold);
+        } else {
+          spawnPiece();
+        }
+        drawSideCanvases();
+      }
+
+      function lockPiece() {
+        if (!current) return;
+        for (let y = 0; y < current.matrix.length; y++) {
+          for (let x = 0; x < current.matrix[y].length; x++) {
+            if (!current.matrix[y][x]) continue;
+            const by = current.y + y;
+            const bx = current.x + x;
+            if (by >= 0 && by < ROWS && bx >= 0 && bx < COLS) {
+              board[by][bx] = { color: current.color, glow: current.glow };
+            }
+          }
+        }
+
+        // Check completed lines
+        const clearedRows = [];
+        for (let y = ROWS - 1; y >= 0; y--) {
+          if (board[y].every(cell => cell !== null)) {
+            clearedRows.push(y);
+          }
+        }
+
+        if (clearedRows.length > 0) {
+          spawnLineParticles(clearedRows);
+          // Remove rows and add empty ones at top
+          const remaining = board.filter((_, idx) => !clearedRows.includes(idx));
+          while (remaining.length < ROWS) {
+            remaining.unshift(Array(COLS).fill(null));
+          }
+          board = remaining;
+
+          const count = clearedRows.length;
+          combo++;
+          const basePoints = [0, 100, 300, 500, 800][count];
+          let pts = basePoints * level;
+          let label = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'][count];
+          let color = count === 4 ? '#00f0ff' : count === 3 ? '#ff2a85' : '#00ff88';
+
+          if (count === 4) {
+            if (backToBack) {
+              pts = Math.floor(pts * 1.5);
+              label = 'B2B TETRIS!';
+              color = '#ffd700';
+            }
+            backToBack = true;
+            triggerShake();
+          } else {
+            backToBack = false;
+          }
+
+          if (combo > 0) {
+            pts += combo * 50 * level;
+          }
+
+          score += pts;
+          lines += count;
+          const newLevel = Math.floor(lines / 10) + 1;
+          if (newLevel > level) {
+            level = newLevel;
+            sfx.levelUp();
+            showEvent(`LEVEL ${level}`, '#ffe600');
+          } else {
+            showEvent(`${label} +${pts}`, color);
+          }
+
+          sfx.lineClear(count);
+        } else {
+          combo = -1;
+        }
+
+        if (score > highScore) {
+          highScore = score;
+          saveHighScore(highScore);
+        }
+
+        canHold = true;
+        dropCounter = 0;
+        updateHUD();
+        spawnPiece();
+      }
+
+      /* -----------------------------------------------------------------------
+         7. PARTICLE & VISUAL JUICE EFFECTS
+         ----------------------------------------------------------------------- */
+      function spawnLineParticles(rows) {
+        rows.forEach(ry => {
+          for (let x = 0; x < COLS; x++) {
+            const cell = board[ry][x];
+            const color = cell ? cell.color : '#00f0ff';
+            for (let i = 0; i < 4; i++) {
+              particles.push({
+                x: (x + 0.5) * blockSize,
+                y: (ry + 0.5) * blockSize,
+                vx: (Math.random() - 0.5) * 9,
+                vy: (Math.random() - 0.7) * 7,
+                size: 2.5 + Math.random() * 4,
+                life: 1,
+                decay: 0.025 + Math.random() * 0.025,
+                color
+              });
+            }
+          }
+        });
+      }
+
+      function showEvent(text, color) {
+        const el = document.createElement('div');
+        el.className = 'event-banner font-display font-black text-lg sm:text-2xl tracking-wider';
+        el.style.color = color;
+        el.textContent = text;
+        eventLayer.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }
+
+      function triggerShake() {
+        boardFrame.classList.remove('shake');
+        void boardFrame.offsetWidth;
+        boardFrame.classList.add('shake');
+      }
+
+      /* -----------------------------------------------------------------------
+         8. CANVAS RESIZING & RENDERING
+         ----------------------------------------------------------------------- */
+      function resizeCanvas() {
+        const rect = boardFrame.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(100, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        boardCanvas.width = Math.floor(w * dpr);
+        boardCanvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        blockSize = w / COLS;
+        draw();
+      }
+
+      function drawNeonBlock(context, x, y, size, color, glow, alpha = 1) {
+        const pad = Math.max(1, size * 0.06);
+        const r = Math.max(2, size * 0.18);
+        const bx = x + pad;
+        const by = y + pad;
+        const bw = size - pad * 2;
+        const bh = size - pad * 2;
+
+        context.save();
+        context.globalAlpha = alpha;
+        context.shadowColor = glow;
+        context.shadowBlur = Math.max(6, size * 0.45);
+
+        // Main neon fill
+        context.fillStyle = color;
+        roundRect(context, bx, by, bw, bh, r);
+        context.fill();
+
+        // Subtle inner bright glossy bevel
+        context.shadowBlur = 0;
+        const grad = context.createLinearGradient(bx, by, bx + bw, by + bh);
+        grad.addColorStop(0, 'rgba(255,255,255,0.55)');
+        grad.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+        context.fillStyle = grad;
+        roundRect(context, bx, by, bw, bh, r);
+        context.fill();
+
+        // Crisp inner core
+        context.strokeStyle = 'rgba(255,255,255,0.55)';
+        context.lineWidth = 1;
+        roundRect(context, bx + 1.5, by + 1.5, bw - 3, bh - 3, Math.max(1, r - 1));
+        context.stroke();
+
+        context.restore();
+      }
+
+      function roundRect(context, x, y, w, h, r) {
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.arcTo(x + w, y, x + w, y + h, r);
+        context.arcTo(x + w, y + h, x, y + h, r);
+        context.arcTo(x, y + h, x, y, r);
+        context.arcTo(x, y, x + w, y, r);
+        context.closePath();
+      }
+
+      function draw() {
+        const w = blockSize * COLS;
+        const h = blockSize * ROWS;
+
+        // Clear with deep dark background
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(6, 7, 18, 0.96)';
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle neon grid lines
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.065)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let c = 1; c < COLS; c++) {
+          ctx.moveTo(c * blockSize, 0);
+          ctx.lineTo(c * blockSize, h);
+        }
+        for (let r = 1; r < ROWS; r++) {
+          ctx.moveTo(0, r * blockSize);
+          ctx.lineTo(w, r * blockSize);
+        }
+        ctx.stroke();
+
+        // Draw locked blocks
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            const cell = board[y][x];
+            if (cell) {
+              drawNeonBlock(ctx, x * blockSize, y * blockSize, blockSize, cell.color, cell.glow);
+            }
+          }
+        }
+
+        // Draw ghost piece & active piece
+        if (current && state !== 'gameover') {
+          const gy = getGhostY();
+          ctx.save();
+          ctx.strokeStyle = current.color;
+          ctx.lineWidth = 1.5;
+          ctx.globalAlpha = 0.42;
+          for (let y = 0; y < current.matrix.length; y++) {
+            for (let x = 0; x < current.matrix[y].length; x++) {
+              if (!current.matrix[y][x]) continue;
+              const px = (current.x + x) * blockSize + 2;
+              const py = (gy + y) * blockSize + 2;
+              if (gy + y >= 0) {
+                roundRect(ctx, px, py, blockSize - 4, blockSize - 4, 4);
+                ctx.stroke();
+              }
+            }
+          }
+          ctx.restore();
+
+          for (let y = 0; y < current.matrix.length; y++) {
+            for (let x = 0; x < current.matrix[y].length; x++) {
+              if (!current.matrix[y][x]) continue;
+              const py = current.y + y;
+              if (py >= 0) {
+                drawNeonBlock(ctx, (current.x + x) * blockSize, py * blockSize, blockSize, current.color, current.glow);
+              }
+            }
+          }
+        }
+
+        // Update & draw line-clear particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+          ctx.restore();
+        }
+      }
+
+      function drawMiniPiece(context, canvas, key, offsetY = 0, cellSize = 18) {
+        if (!key) return;
+        const def = PIECES[key];
+        const m = def.matrix;
+        // Compute tight bounding box for clean centering
+        let minX = m[0].length, maxX = -1, minY = m.length, maxY = -1;
+        for (let y = 0; y < m.length; y++) {
+          for (let x = 0; x < m[y].length; x++) {
+            if (m[y][x]) {
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y);
+              maxY = Math.max(maxY, y);
+            }
+          }
+        }
+        const pw = (maxX - minX + 1) * cellSize;
+        const ph = (maxY - minY + 1) * cellSize;
+        const startX = (canvas.width - pw) / 2 - minX * cellSize;
+        const startY = offsetY + (cellSize * 2.5 - ph) / 2 - minY * cellSize;
+
+        for (let y = 0; y < m.length; y++) {
+          for (let x = 0; x < m[y].length; x++) {
+            if (m[y][x]) {
+              drawNeonBlock(context, startX + x * cellSize, startY + y * cellSize, cellSize, def.color, def.glow);
+            }
+          }
+        }
+      }
+
+      function drawSideCanvases() {
+        // Desktop Hold
+        holdCtx.clearRect(0, 0, holdCanvas.width, holdCanvas.height);
+        drawMiniPiece(holdCtx, holdCanvas, holdPiece, 14, 22);
+
+        // Mobile Hold
+        mHoldCtx.clearRect(0, 0, mHoldCanvas.width, mHoldCanvas.height);
+        drawMiniPiece(mHoldCtx, mHoldCanvas, holdPiece, 10, 14);
+
+        // Desktop Next 3
+        nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+        nextQueue.slice(0, 3).forEach((k, idx) => {
+          drawMiniPiece(nextCtx, nextCanvas, k, idx * 84 + 10, 22);
+        });
+
+        // Mobile Next 3
+        mNextCtx.clearRect(0, 0, mNextCanvas.width, mNextCanvas.height);
+        nextQueue.slice(0, 3).forEach((k, idx) => {
+          drawMiniPiece(mNextCtx, mNextCanvas, k, idx * 52 + 6, 13);
+        });
+      }
+
+      function updateHUD() {
+        ui.dScore.textContent = score.toLocaleString();
+        ui.dHighScore.textContent = highScore.toLocaleString();
+        ui.dLevel.textContent = level;
+        ui.dLines.textContent = lines;
+        ui.dCombo.textContent = `x${Math.max(0, combo)}`;
+
+        ui.mScore.textContent = score.toLocaleString();
+        ui.mHighScore.textContent = highScore.toLocaleString();
+        ui.mLevel.textContent = level;
+        ui.mLines.textContent = lines;
+
+        ui.startBest.textContent = highScore.toLocaleString();
+      }
+
+      /* -----------------------------------------------------------------------
+         9. GAME LOOP & STATE TRANSITIONS
+         ----------------------------------------------------------------------- */
+      function loop(time = 0) {
+        const dt = time - lastTime;
+        lastTime = time;
+
+        if (state === 'playing') {
+          dropCounter += dt;
+          if (dropCounter >= getDropInterval()) {
+            dropCounter = 0;
+            if (!collides(current.matrix, current.x, current.y + 1)) {
+              current.y++;
+            } else {
+              lockPiece();
+            }
+          }
+        }
+
+        draw();
+        animId = requestAnimationFrame(loop);
+      }
+
+      function startGame() {
+        sfx.init();
+        board = createEmptyBoard();
+        bag = [];
+        nextQueue = [pullFromBag(), pullFromBag(), pullFromBag()];
+        holdPiece = null;
+        canHold = true;
+        score = 0;
+        lines = 0;
+        level = 1;
+        combo = -1;
+        backToBack = false;
+        particles = [];
+        dropCounter = 0;
+
+        state = 'playing';
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+
+        spawnPiece();
+        updateHUD();
+        drawSideCanvases();
+        lastTime = performance.now();
+      }
+
+      function togglePause() {
+        if (state === 'playing') {
+          state = 'paused';
+          pauseOverlay.classList.remove('hidden');
+        } else if (state === 'paused') {
+          state = 'playing';
+          pauseOverlay.classList.add('hidden');
+          lastTime = performance.now();
+        }
+      }
+
+      function triggerGameOver() {
+        state = 'gameover';
+        sfx.gameOver();
+        const isRecord = score > 0 && score >= highScore;
+        if (score > highScore) {
+          highScore = score;
+          saveHighScore(highScore);
+        }
+        ui.goScore.textContent = score.toLocaleString();
+        ui.goHighScore.textContent = highScore.toLocaleString();
+        ui.goLines.textContent = lines;
+        ui.goLevel.textContent = level;
+        ui.newRecordBadge.classList.toggle('hidden', !isRecord);
+        gameOverOverlay.classList.remove('hidden');
+        updateHUD();
+      }
+
+      function openHelp() {
+        if (state === 'playing') {
+          helpPausedGame = true;
+          state = 'paused';
+        }
+        helpModal.classList.remove('hidden');
+      }
+
+      function closeHelp() {
+        helpModal.classList.add('hidden');
+        if (helpPausedGame) {
+          helpPausedGame = false;
+          state = 'playing';
+          lastTime = performance.now();
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         10. KEYBOARD, BUTTON & TOUCH GESTURE CONTROLS
+         ----------------------------------------------------------------------- */
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (['arrowleft', 'arrowright', 'arrowdown', 'arrowup', ' '].includes(key)) {
+          e.preventDefault();
+        }
+        if (key === 'p' || key === 'escape') {
+          if (!helpModal.classList.contains('hidden')) {
+            closeHelp();
+            return;
+          }
+          togglePause();
+          return;
+        }
+        if (key === 'r' && (state === 'playing' || state === 'paused' || state === 'gameover')) {
+          startGame();
+          return;
+        }
+        if (state !== 'playing') return;
+
+        switch (key) {
+          case 'arrowleft':
+          case 'a':
+            moveHorizontal(-1);
+            break;
+          case 'arrowright':
+          case 'd':
+            moveHorizontal(1);
+            break;
+          case 'arrowdown':
+          case 's':
+            softDrop();
+            break;
+          case 'arrowup':
+          case 'w':
+          case 'x':
+            rotatePiece(1);
+            break;
+          case 'z':
+            rotatePiece(-1);
+            break;
+          case ' ':
+            hardDrop();
+            break;
+          case 'c':
+          case 'shift':
+            holdCurrentPiece();
+            break;
+        }
+      });
+
+      // UI buttons
+      document.getElementById('startBtn').addEventListener('click', startGame);
+      document.getElementById('playAgainBtn').addEventListener('click', startGame);
+      document.getElementById('resumeBtn').addEventListener('click', togglePause);
+      document.getElementById('pauseRestartBtn').addEventListener('click', startGame);
+      document.getElementById('pauseBtn').addEventListener('click', togglePause);
+      document.getElementById('restartBtn').addEventListener('click', startGame);
+
+      document.getElementById('helpBtn').addEventListener('click', openHelp);
+      document.getElementById('startHelpBtn').addEventListener('click', openHelp);
+      document.getElementById('closeHelpBtn').addEventListener('click', closeHelp);
+      document.getElementById('gotItBtn').addEventListener('click', closeHelp);
+
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        const muted = sfx.toggleMute();
+        document.getElementById('soundOnIcon').classList.toggle('hidden', muted);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', !muted);
+      });
+
+      // On-screen touch buttons with press feedback & repeat for Left/Right/Soft Drop
+      function bindHoldButton(id, action, repeatMs = 0) {
+        const btn = document.getElementById(id);
+        let timer = null;
+        const start = (e) => {
+          e.preventDefault();
+          sfx.init();
+          action();
+          if (repeatMs > 0) {
+            timer = setInterval(action, repeatMs);
+          }
+        };
+        const stop = () => {
+          if (timer) {
+            clearInterval(timer);
+            timer = null;
+          }
+        };
+        btn.addEventListener('touchstart', start, { passive: false });
+        btn.addEventListener('touchend', stop);
+        btn.addEventListener('touchcancel', stop);
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', stop);
+        btn.addEventListener('mouseleave', stop);
+      }
+
+      bindHoldButton('tLeft', () => moveHorizontal(-1), 115);
+      bindHoldButton('tRight', () => moveHorizontal(1), 115);
+      bindHoldButton('tSoft', () => softDrop(), 75);
+      document.getElementById('tRotate').addEventListener('click', () => { sfx.init(); rotatePiece(1); });
+      document.getElementById('tHard').addEventListener('click', () => { sfx.init(); hardDrop(); });
+      document.getElementById('tHold').addEventListener('click', () => { sfx.init(); holdCurrentPiece(); });
+
+      // Swipe / Tap gesture support directly on the game board
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartTime = 0;
+
+      boardFrame.addEventListener('touchstart', (e) => {
+        if (state !== 'playing') return;
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        touchStartTime = Date.now();
+      }, { passive: true });
+
+      boardFrame.addEventListener('touchend', (e) => {
+        if (state !== 'playing') return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - touchStartX;
+        const dy = t.clientY - touchStartY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        const elapsed = Date.now() - touchStartTime;
+
+        if (absX < 18 && absY < 18 && elapsed < 260) {
+          // Quick tap = Rotate
+          rotatePiece(1);
+        } else if (absX > absY && absX > 26) {
+          // Horizontal swipe = Move
+          moveHorizontal(dx > 0 ? 1 : -1);
+        } else if (absY > absX && absY > 34) {
+          // Vertical swipe: Up = Hard Drop, Down = Soft Drop
+          if (dy < 0) hardDrop();
+          else softDrop();
+        }
+      }, { passive: true });
+
+      /* -----------------------------------------------------------------------
+         11. INITIALIZE ON WINDOW LOAD
+         ----------------------------------------------------------------------- */
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        updateHUD();
+        resizeCanvas();
+        drawSideCanvases();
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
